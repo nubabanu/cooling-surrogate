@@ -1,5 +1,14 @@
 # cooling-surrogate
 
+[![ci](https://github.com/zuhalsicim/cooling-surrogate/actions/workflows/ci.yml/badge.svg)](https://github.com/zuhalsicim/cooling-surrogate/actions/workflows/ci.yml)
+
+Can a neural surrogate stand in for a verified physics solver, and will the release gate stop a copy that should not ship?
+Inside its training box the MLP gets the cooling time of a moulded part within 0.055 % on average (95 % interval 0.052 to 0.058 %), and one request takes 0.271 ms against 0.342 s for the solver: 1,266 times faster on one CPU thread.
+Its int8 copy passed both error thresholds and still failed a physics check in 749 of 1,000 test cases, so the gate blocked it and production stayed on the float32 version.
+The numbers are in [`results/`](results/) ([`evaluation.json`](results/evaluation.json), [`speed.json`](results/speed.json), [`gate-v3.json`](results/gate-v3.json)), and CI checks on every push that the tables below match them.
+
+To reproduce: `pip install -r requirements-dev.txt`, then `python -m cooling_surrogate.pipeline --config configs/full.json` and `python scripts/make_tables.py` (CPU only; the whole pipeline took about 4 minutes on one 16-thread AMD CPU). Details under [Run it](#run-it).
+
 **Kurz auf Deutsch.** Ein kleines, vollständiges Beispiel für die Plattform um ein neuronales Physikmodell:
 Ein Finite-Volumen-Solver berechnet, wie die Wand eines Spritzgussteils im Werkzeug abkühlt (mit
 Kristallisationswärme) und wann die Mitte die Entformungstemperatur erreicht. Der Solver ist gegen die
