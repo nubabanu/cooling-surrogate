@@ -10,9 +10,9 @@ COPY requirements-serve.txt ./
 RUN pip install --no-cache-dir -r requirements-serve.txt
 COPY cooling_surrogate ./cooling_surrogate
 COPY serving/bundle ./serving/bundle
-RUN useradd --system --no-create-home app
-USER app
+RUN useradd --system --uid 10001 --no-create-home app
+USER 10001
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=3s \
-    CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz')"
+    CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz')"]
 CMD ["uvicorn", "--factory", "cooling_surrogate.service:create_app", "--host", "0.0.0.0", "--port", "8000"]
