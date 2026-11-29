@@ -29,3 +29,13 @@ extend-ignore-re = [
 
 [tool.typos.default.extend-words]
 fo = "fo"  # the Fourier number
+
+[tool.coverage.run]
+branch = true
+source = ["cooling_surrogate"]
+
+[tool.coverage.report]
+# 70.4 % on 29 Nov 2026. The floor is the multiple of 5 at least one point below,
+# so that a small difference between Linux and Windows runs cannot fail it.
+# Raise it when tests are added; never lower it.
+fail_under = 65
