@@ -10,6 +10,7 @@ python -m venv .venv && . .venv/bin/activate         # Python 3.12
 pip install -r requirements-dev.txt
 pip install pre-commit==4.7.0 && pre-commit install  # hooks run before every commit
 pytest -q
+mypy && vulture && lint-imports                      # strict types, dead code, module boundaries
 coverage run -m pytest -q && coverage report         # with coverage, as in CI
 python scripts/make_tables.py --check                # the README tables match results/
 python -m cooling_surrogate.pipeline --config configs/smoke.json --results smoke-results  # tiny run
@@ -31,4 +32,3 @@ pre-commit run --all-files                           # every hook, as CI runs th
 - No dead code: no unused functions, arguments, settings or commented-out code.
 - Comments say why, not what: no section banners, no emoji, no docstrings that repeat the signature, no marketing words.
 - A new dependency, tool, limit or threshold gets a short entry in DECISIONS.md: why, and which alternative was rejected.
-- Commits are authored as `Zuhal Karadavut <94466074+zuhalsicim@users.noreply.github.com>`; a message says what changed and why, with no trailers.

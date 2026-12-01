@@ -1,19 +1,21 @@
+from pathlib import Path
+
 import pytest
 
 from cooling_surrogate.registry import Registry
 
 
 @pytest.fixture
-def registry(tmp_path):
+def registry(tmp_path: Path) -> Registry:
     return Registry(tmp_path / "state")
 
 
-def _register(registry, model_dir, name):
+def _register(registry: Registry, model_dir: Path, name: str) -> str:
     run_id = registry.log_run(name, params={"name": name}, metrics={"m": 1.0}, tags={}, model_dir=model_dir)
     return registry.register(run_id, model_dir, tags={"name": name, "dataset_version": "ds-x"})
 
 
-def test_versions_aliases_and_lineage(registry, tiny_model, tmp_path):
+def test_versions_aliases_and_lineage(registry: Registry, tiny_model: Path) -> None:
     v1 = _register(registry, tiny_model, "first")
     v2 = _register(registry, tiny_model, "second")
     assert (v1, v2) == ("1", "2")
@@ -30,7 +32,7 @@ def test_versions_aliases_and_lineage(registry, tiny_model, tmp_path):
     assert [v["aliases"] for v in registry.versions()] == [[], ["production"]]
 
 
-def test_download_checks_the_weights(registry, tiny_model, tmp_path):
+def test_download_checks_the_weights(registry: Registry, tiny_model: Path, tmp_path: Path) -> None:
     version = _register(registry, tiny_model, "only")
     folder = registry.download(version, tmp_path / "dl")
     assert (folder / "weights.pt").exists()

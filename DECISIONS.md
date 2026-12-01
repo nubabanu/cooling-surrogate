@@ -2,6 +2,24 @@
 
 Each entry: what was chosen, why, and what was rejected.
 
+## Solver, Surrogate, and Gate Architecture
+
+### 1D enthalpy finite-volume solver with Rannacher startup and chord capacity (`physics.py`)
+
+Semi-crystalline polymer cooling releases latent heat over a narrow temperature band around `T_CRYST`. Evaluating `dH/dT` only at the old or new temperature lets a step jump across the crystallisation peak without removing the latent heat; using the Picard-iterated chord `(H(T_new) - H(T_old)) / (T_new - T_old)` conserves enthalpy to `< 1e-6` of removable heat on every step. Four initial backward-Euler steps (`STARTUP_STEPS = 4`, Rannacher damping) suppress Crank-Nicolson's spurious oscillations caused by the discontinuous step change at the mould boundary while preserving second-order convergence (`O(dx^2 + dt^2)` verified against the exact Robin Fourier series at zero latent heat). Rejected: explicit forward Euler (prohibitive `dt ~ dx^2` stiffness) and un-damped Crank-Nicolson (oscillations near `x = s/2` at early Fourier times).
+
+### Dimensionless target scaling (`model.py`)
+
+The MLP predicts standardised `log(t_cool)`, dimensionless temperature `theta = (T - T_mould) / (T_melt - T_mould)`, and removed heat divided by `removable_heat(case)`, then maps back to physical units analytically from the request inputs. Scaling removes orders-of-magnitude loss imbalance across wall thicknesses (`t_cool ~ s^2`) without hard-clamping outputs inside the network, so the physics checks remain genuine out-of-sample tests rather than tautologies. Rejected: predicting raw Kelvin and Joules directly, and hard-wiring boundary clamps that hide extrapolation failure.
+
+### Upper-confidence-bound promotion gate and content-hashed lineage (`gate.py`, `data.py`)
+
+A registered candidate is promoted to `production` only if the 95 % percentile-bootstrap upper bound of every error criterion and the 95 % Wilson upper bound of every physics-check violation rate fall within policy thresholds, and `meta.dataset_version` matches the SHA-256-verified test manifest (`data.code_hash()` hashes `physics.py` and `data.py` into the dataset recipe). Gating on upper confidence bounds prevents small test sets from promoting noisy models by chance. Rejected: gating on point estimates alone.
+
+### Two-guard solver fallback and decoupled serving dependencies (`service.py`)
+
+Every `/v1/cooling-time` request checks whether inputs lie inside `[box_lo, box_hi]` and whether the surrogate's prediction satisfies all five physics invariants (`within_bounds`, `cools_monotonically`, `coolest_at_face`, `energy_balance`, `ejects_at_cooling_time`); if either fails, `physics.solve` computes the exact finite-volume answer and logs both values so `monitor.py` can quantify the error avoided by fallback. `requirements-serve.txt` omits MLflow, enforced statically by an `import-linter` contract forbidding `cooling_surrogate.service` from importing `registry`, `train`, `gate`, or `pipeline`.
+
 ## Checks and CI
 
 ### pre-commit runs the checks
@@ -16,9 +34,9 @@ One file, `.pre-commit-config.yaml`, lists every check with a pinned version. Th
 
 One fast tool for lint, import order and formatting. It used to run as a step of the test job; now it runs once, in the pre-commit job, at the same version (0.17.6) as in `requirements-dev.txt`. Rejected: flake8, isort and black, three tools for what ruff does alone.
 
-### No type checker yet
+### mypy --strict, vulture and import-linter
 
-On 29 Nov 2026 `mypy --strict` reported 131 errors in 22 of 24 files. 101 of them are missing type annotations (`no-untyped-def`, `no-untyped-call`, `type-arg`); the other 30 need reading one by one. Adding the annotations touches most functions, so it is a change of its own, reviewed on its own, not a lint fix. Until then mypy is not a hook.
+`mypy --strict`, `vulture` and `import-linter` run in the `test` job of `.github/workflows/ci.yml`, where the full environment (`requirements-dev.txt`) is installed. `physics.py` and `data.py` stay byte-for-byte untouched so `data.code_hash()` continues to match `results/dataset.json` (`recipe.code_sha256`), verified by a unit test. `import-linter` enforces both the seven-layer package hierarchy and the boundary keeping `cooling_surrogate.service` free of MLflow/training imports so the slim `requirements-serve.txt` Docker image cannot break.
 
 ### typos
 

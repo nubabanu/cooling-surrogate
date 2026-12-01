@@ -24,20 +24,20 @@ TINY_MODEL = {
 
 
 @pytest.fixture(scope="session")
-def tiny_dataset(tmp_path_factory) -> Path:
+def tiny_dataset(tmp_path_factory: pytest.TempPathFactory) -> Path:
     return data.generate(TINY_DATA, tmp_path_factory.mktemp("data"), log=lambda *_: None)
 
 
 @pytest.fixture(scope="session")
-def tiny_model(tiny_dataset, tmp_path_factory) -> Path:
-    out = tmp_path_factory.mktemp("model") / "tiny"
+def tiny_model(tiny_dataset: Path, tmp_path_factory: pytest.TempPathFactory) -> Path:
+    out: Path = tmp_path_factory.mktemp("model") / "tiny"
     train.train(tiny_dataset, TINY_MODEL, out, log=lambda *_: None)
     return out
 
 
 @pytest.fixture
-def bundle(tiny_model, tmp_path) -> Path:
-    dest = tmp_path / "bundle"
+def bundle(tiny_model: Path, tmp_path: Path) -> Path:
+    dest: Path = tmp_path / "bundle"
     shutil.copytree(tiny_model, dest / "model")
     (dest / "bundle.json").write_text(json.dumps({"model_version": "7", "dataset_version": "test"}))
     return dest

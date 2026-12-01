@@ -38,7 +38,7 @@ def energy_balance(pred: Prediction, case: physics.Case) -> np.ndarray:
     start = case.half * physics.enthalpy(case.t_melt, case.latent)
     stored = physics.stored_heat(pred.field, case, physics.N_CELLS)
     residual = np.abs(start[:, None] - stored - pred.heat) / physics.removable_heat(case)[:, None]
-    return residual.max(axis=1) > TOL_ENERGY
+    return np.asarray(residual.max(axis=1) > TOL_ENERGY, dtype=bool)
 
 
 def ejects_at_cooling_time(pred: Prediction, case: physics.Case) -> np.ndarray:

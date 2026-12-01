@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import time
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import torch
@@ -12,7 +14,7 @@ from . import data, metrics
 from .model import N_FRACTIONS, N_NODES, ModelMeta, Surrogate, make_targets, predict, save, scale_inputs
 
 
-def _weighted_mse(pred: torch.Tensor, target: torch.Tensor, weights: dict) -> torch.Tensor:
+def _weighted_mse(pred: torch.Tensor, target: torch.Tensor, weights: dict[str, float]) -> torch.Tensor:
     sq = (pred - target) ** 2
     n_field = N_FRACTIONS * N_NODES
     return (
@@ -22,7 +24,12 @@ def _weighted_mse(pred: torch.Tensor, target: torch.Tensor, weights: dict) -> to
     )
 
 
-def train(dataset_dir: Path, config: dict, out_dir: Path, log=print) -> dict:
+def train(
+    dataset_dir: Path,
+    config: dict[str, Any],
+    out_dir: Path,
+    log: Callable[..., object] = print,
+) -> dict[str, Any]:
     """Fit a model, save it to `out_dir`, and return the training record (losses, timings, history)."""
     manifest = data.verify(dataset_dir)
     torch.manual_seed(int(config["seed"]))
@@ -57,7 +64,7 @@ def train(dataset_dir: Path, config: dict, out_dir: Path, log=print) -> dict:
     )
     weights = config["loss_weights"]
     log_every = max(1, epochs // 10)
-    history: list[tuple[int, dict]] = []
+    history: list[tuple[int, dict[str, float]]] = []
     start = time.perf_counter()
     for epoch in range(1, epochs + 1):
         model.train()

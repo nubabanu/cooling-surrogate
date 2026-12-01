@@ -12,6 +12,7 @@ import argparse
 import json
 import sys
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 BEGIN, END = "<!-- results:begin -->", "<!-- results:end -->"
@@ -25,15 +26,16 @@ SPLIT_LABEL = {
 }
 
 
-def load(results: Path, name: str):
-    return json.loads((results / name).read_text(encoding="utf-8"))
+def load(results: Path, name: str) -> dict[str, Any]:
+    data: dict[str, Any] = json.loads((results / name).read_text(encoding="utf-8"))
+    return data
 
 
 def pct(x: float, digits: int = 2) -> str:
     return f"{100 * x:.{digits}f} %"
 
 
-def ci(d: dict, scale: float = 1.0, digits: int = 2, unit: str = "") -> str:
+def ci(d: dict[str, Any], scale: float = 1.0, digits: int = 2, unit: str = "") -> str:
     return f"{scale * d['value']:.{digits}f}{unit} [{scale * d['low']:.{digits}f}, {scale * d['high']:.{digits}f}]"
 
 
@@ -106,7 +108,7 @@ def gate_section(results: Path) -> list[str]:
         "| version | model | cooling time error, p95 | profile RMSE, mean | worst physics check | decision |",
         "|---|---|---:|---:|---|---|",
     ]
-    policy = None
+    policy: dict[str, Any] = {}
     for version in sorted(training, key=int):
         g = load(results, f"gate-v{version}.json")
         policy = g["policy"]

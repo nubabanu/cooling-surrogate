@@ -11,6 +11,8 @@
 from __future__ import annotations
 
 import itertools
+from collections.abc import Callable
+from typing import Any
 
 import numpy as np
 
@@ -32,10 +34,13 @@ def _energy_residual(params: np.ndarray, sol: physics.Solution, n_cells: int) ->
     case = physics.Case.from_params(params)
     start = case.half * physics.enthalpy(case.t_melt, case.latent)
     stored = physics.stored_heat(sol.field, case, n_cells)
-    return np.abs(start[:, None] - stored - sol.heat).max(axis=1) / physics.removable_heat(case)
+    return np.asarray(
+        np.abs(start[:, None] - stored - sol.heat).max(axis=1) / physics.removable_heat(case),
+        dtype=np.float64,
+    )
 
 
-def run(n_cases: int = 40, seed: int = 11, log=print) -> dict:
+def run(n_cases: int = 40, seed: int = 11, log: Callable[..., object] = print) -> dict[str, Any]:
     lo, hi = data.box_arrays(data.TRAIN_BOX)
     rng = np.random.default_rng(seed)
     params = lo + (hi - lo) * rng.random((n_cases, lo.size))

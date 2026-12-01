@@ -19,7 +19,24 @@ line-length = 120
 target-version = "py312"
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "C90", "PL", "RUF"]
+ignore = [
+    "PLC0415",
+    "PLR0912",
+    "PLR0913",
+    "PLR0914",
+    "PLR0915",
+    "PLR0917",
+    "PLR2004",
+]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 16
+
+[tool.ruff.lint.per-file-ignores]
+# Hashed byte-for-byte into results/dataset.json (recipe.code_sha256).
+"cooling_surrogate/physics.py" = ["PL", "C90"]
+"cooling_surrogate/data.py" = ["PL", "C90"]
 
 [tool.typos.default]
 extend-ignore-re = [
@@ -39,3 +56,59 @@ source = ["cooling_surrogate"]
 # so that a small difference between Linux and Windows runs cannot fail it.
 # Raise it when tests are added; never lower it.
 fail_under = 65
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["cooling_surrogate", "scripts", "tests"]
+
+[[tool.mypy.overrides]]
+module = ["mlflow.*", "scipy.*", "torch.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["cooling_surrogate.model"]
+disallow_subclassing_any = false
+warn_return_any = false
+
+[[tool.mypy.overrides]]
+# physics.py and data.py stay byte-for-byte identical to results/dataset.json recipe.code_sha256.
+module = ["cooling_surrogate.physics", "cooling_surrogate.data"]
+disallow_any_generics = false
+disallow_incomplete_defs = false
+disallow_untyped_defs = false
+warn_return_any = false
+
+[tool.vulture]
+paths = ["cooling_surrogate", "scripts"]
+min_confidence = 80
+
+[tool.importlinter]
+root_packages = ["cooling_surrogate"]
+
+[[tool.importlinter.contracts]]
+name = "Layered solver-to-pipeline architecture"
+type = "layers"
+containers = ["cooling_surrogate"]
+layers = [
+    "pipeline",
+    "service | gate | train | speed | registry | verify",
+    "monitor | checks",
+    "metrics",
+    "model",
+    "data",
+    "physics",
+]
+
+[[tool.importlinter.contracts]]
+name = "HTTP serving layer never imports MLflow registry or training"
+type = "forbidden"
+source_modules = ["cooling_surrogate.service"]
+forbidden_modules = [
+    "cooling_surrogate.registry",
+    "cooling_surrogate.train",
+    "cooling_surrogate.gate",
+    "cooling_surrogate.pipeline",
+    "cooling_surrogate.verify",
+    "cooling_surrogate.speed",
+]

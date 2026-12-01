@@ -24,9 +24,11 @@ import sys
 import time
 import warnings
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import torch
+from torch import nn
 
 from . import checks, data, gate, metrics, model, monitor, physics, speed, train, verify
 from .registry import MODEL_NAME, PRODUCTION, Registry
@@ -37,8 +39,15 @@ def _write(path: Path, obj: object) -> None:
     path.write_text(json.dumps(obj, indent=2) + "\n", encoding="utf-8")
 
 
-def _evaluate(net, meta, dataset_dir: Path, manifest: dict, n_boot: int, seed: int) -> dict:
-    out = {}
+def _evaluate(
+    net: nn.Module,
+    meta: model.ModelMeta,
+    dataset_dir: Path,
+    manifest: dict[str, Any],
+    n_boot: int,
+    seed: int,
+) -> dict[str, Any]:
+    out: dict[str, Any] = {}
     for split in ["test", *data.splits_of(manifest, "ood_")]:
         truth = data.load_split(dataset_dir, split)
         pred = model.predict(net, meta, truth.inputs)
@@ -50,7 +59,7 @@ def _evaluate(net, meta, dataset_dir: Path, manifest: dict, n_boot: int, seed: i
     return out
 
 
-INT8_VARIANTS = {
+INT8_VARIANTS: dict[str, dict[str, bool] | None] = {
     "float32 (no quantisation)": None,
     "int8, all layers, per-tensor (the registered recipe)": {"hidden_only": False, "per_channel": False},
     "int8, all layers, per-channel": {"hidden_only": False, "per_channel": True},
@@ -59,10 +68,12 @@ INT8_VARIANTS = {
 }
 
 
-def _int8_variants(net, meta, dataset_dir: Path, repeats: int, work: Path) -> dict:
+def _int8_variants(
+    net: nn.Module, meta: model.ModelMeta, dataset_dir: Path, repeats: int, work: Path
+) -> dict[str, dict[str, Any]]:
     """Quantisation options measured on the validation split (the test split stays for the gate)."""
     val = data.load_split(dataset_dir, "val")
-    out = {}
+    out: dict[str, dict[str, Any]] = {}
     with speed.one_thread():
         for label, options in INT8_VARIANTS.items():
             m = net if options is None else model.quantize_int8(net, **options)
@@ -82,7 +93,7 @@ def _int8_variants(net, meta, dataset_dir: Path, repeats: int, work: Path) -> di
     return out
 
 
-def export_bundle(registry: Registry, version: str, gate_report: dict, dest: Path, work: Path) -> None:
+def export_bundle(registry: Registry, version: str, gate_report: dict[str, Any], dest: Path, work: Path) -> None:
     """Copy the production version out of the registry into a folder the service image can ship."""
     folder = registry.download(version, work / f"export-v{version}")
     shutil.rmtree(dest, ignore_errors=True)
@@ -105,7 +116,9 @@ def export_bundle(registry: Registry, version: str, gate_report: dict, dest: Pat
     )
 
 
-def _replay_traffic(bundle: Path, dataset_dir: Path, manifest: dict, cfg: dict, log_path: Path) -> None:
+def _replay_traffic(
+    bundle: Path, dataset_dir: Path, manifest: dict[str, Any], cfg: dict[str, Any], log_path: Path
+) -> None:
     with warnings.catch_warnings():
         warnings.filterwarnings("ignore", message="Using `httpx` with `starlette.testclient`")
         from fastapi.testclient import TestClient
@@ -146,11 +159,11 @@ def main(argv: list[str] | None = None) -> int:
     stage_seconds: dict[str, float] = {}
     t_run = time.perf_counter()
 
-    def stage(name: str):
+    def stage(name: str) -> None:
         print(f"\n== {name}", flush=True)
         stage_seconds[name] = time.perf_counter()
 
-    def done(name: str):
+    def done(name: str) -> None:
         stage_seconds[name] = round(time.perf_counter() - stage_seconds[name], 1)
 
     stage("verify solver")
@@ -166,7 +179,7 @@ def main(argv: list[str] | None = None) -> int:
 
     stage("train and register")
     registry = Registry(args.state)
-    trained: dict[str, dict] = {}
+    trained: dict[str, dict[str, Any]] = {}
     by_name: dict[str, str] = {}
     for cand in cfg["candidates"]:
         print(f"  {cand['name']}: {cand['note']}")
@@ -230,7 +243,7 @@ def main(argv: list[str] | None = None) -> int:
 
     stage("gate")
     ev = cfg["evaluation"]
-    reports: dict[str, dict] = {}
+    reports: dict[str, dict[str, Any]] = {}
     promotions = []
     for version in sorted(trained, key=int):
         net, meta = model.load(registry.download(version, work / f"gate-v{version}"))

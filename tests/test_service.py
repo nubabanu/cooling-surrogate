@@ -1,8 +1,11 @@
+from pathlib import Path
+
 import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
 from cooling_surrogate import checks, monitor, physics, service
+from cooling_surrogate.model import Prediction
 
 IN_BOX = {
     "melt_temp_c": 230.0,
@@ -15,21 +18,21 @@ IN_BOX = {
 
 
 @pytest.fixture
-def client(bundle, tmp_path):
+def client(bundle: Path, tmp_path: Path) -> TestClient:
     return TestClient(service.create_app(bundle, request_log=tmp_path / "requests.jsonl"))
 
 
-def _no_violations(pred, params):
+def _no_violations(_pred: Prediction, params: np.ndarray) -> dict[str, np.ndarray]:
     return {name: np.zeros(len(params), dtype=bool) for name in checks.CHECKS}
 
 
-def test_health_and_model_info(client):
+def test_health_and_model_info(client: TestClient) -> None:
     assert client.get("/healthz").json() == {"status": "ok", "model_version": "7"}
     info = client.get("/v1/model").json()
     assert info["training_box"]["thickness_mm"] == [1.0, 3.0]
 
 
-def test_in_box_request_is_answered_by_the_surrogate(client, monkeypatch):
+def test_in_box_request_is_answered_by_the_surrogate(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(checks, "run_all", _no_violations)
     body = client.post("/v1/cooling-time", json=IN_BOX).json()
     assert body["source"] == "surrogate"
@@ -39,7 +42,7 @@ def test_in_box_request_is_answered_by_the_surrogate(client, monkeypatch):
     assert body["profile"]["positions_mm"][-1] == pytest.approx(1.0)
 
 
-def test_out_of_box_request_falls_back_to_the_solver(client):
+def test_out_of_box_request_falls_back_to_the_solver(client: TestClient) -> None:
     body = client.post("/v1/cooling-time", json={**IN_BOX, "thickness_mm": 4.5}).json()
     assert body["source"] == "solver"
     assert body["fallback_reason"] == "out_of_box"
@@ -48,8 +51,8 @@ def test_out_of_box_request_falls_back_to_the_solver(client):
     assert body["cooling_time_s"] == pytest.approx(exact.t_cool[0])
 
 
-def test_failed_physics_check_falls_back_to_the_solver(client, monkeypatch):
-    def energy_fails(pred, params):
+def test_failed_physics_check_falls_back_to_the_solver(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    def energy_fails(pred: Prediction, params: np.ndarray) -> dict[str, np.ndarray]:
         out = _no_violations(pred, params)
         out["energy_balance"][:] = True
         return out
@@ -65,11 +68,13 @@ def test_failed_physics_check_falls_back_to_the_solver(client, monkeypatch):
     "change",
     [{"mould_temp_c": 100.0}, {"melt_temp_c": 95.0}, {"thickness_mm": 0.0}, {"latent_heat_kj_kg": -1.0}],
 )
-def test_unphysical_input_is_rejected(client, change):
+def test_unphysical_input_is_rejected(client: TestClient, change: dict[str, float]) -> None:
     assert client.post("/v1/cooling-time", json={**IN_BOX, **change}).status_code == 422
 
 
-def test_requests_are_logged_and_the_monitor_reads_them(client, monkeypatch, tmp_path):
+def test_requests_are_logged_and_the_monitor_reads_them(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     monkeypatch.setattr(checks, "run_all", _no_violations)
     for thickness in (1.5, 2.0, 2.5, 4.0):
         client.post("/v1/cooling-time", json={**IN_BOX, "thickness_mm": thickness})

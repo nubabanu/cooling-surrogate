@@ -13,7 +13,7 @@ def solved() -> Prediction:
     return Prediction(t_cool=sol.t_cool, field=sol.field, heat=sol.heat)
 
 
-def _broken(pred: Prediction, **changes) -> Prediction:
+def _broken(pred: Prediction, **changes: np.ndarray) -> Prediction:
     fields = {"t_cool": pred.t_cool.copy(), "field": pred.field.copy(), "heat": pred.heat.copy(), **changes}
     return Prediction(**fields)
 
@@ -22,33 +22,33 @@ def _violated(pred: Prediction) -> set[str]:
     return {name for name, bad in checks.run_all(pred, PARAMS).items() if bad[0]}
 
 
-def test_the_solver_passes(solved):
+def test_the_solver_passes(solved: Prediction) -> None:
     assert _violated(solved) == set()
 
 
-def test_colder_than_the_mould(solved):
+def test_colder_than_the_mould(solved: Prediction) -> None:
     field = solved.field.copy()
     field[0, -1, -1] = 40.0 - 5.0
     assert "within_bounds" in _violated(_broken(solved, field=field))
 
 
-def test_warming_up_between_two_times(solved):
+def test_warming_up_between_two_times(solved: Prediction) -> None:
     field = solved.field.copy()
     field[0, 6, 10] = field[0, 5, 10] + 5.0
     assert "cools_monotonically" in _violated(_broken(solved, field=field))
 
 
-def test_warmer_at_the_face_than_inside(solved):
+def test_warmer_at_the_face_than_inside(solved: Prediction) -> None:
     field = solved.field.copy()
     field[0, 3] = field[0, 3, ::-1]
     assert "coolest_at_face" in _violated(_broken(solved, field=field))
 
 
-def test_heat_that_does_not_add_up(solved):
+def test_heat_that_does_not_add_up(solved: Prediction) -> None:
     assert _violated(_broken(solved, heat=solved.heat * 1.1)) == {"energy_balance"}
 
 
-def test_profile_and_cooling_time_that_disagree(solved):
+def test_profile_and_cooling_time_that_disagree(solved: Prediction) -> None:
     field = solved.field.copy()
     field[0, -1] += 5.0
     assert "ejects_at_cooling_time" in _violated(_broken(solved, field=field))

@@ -17,6 +17,7 @@ import threading
 import time
 from collections import Counter
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import torch
@@ -78,16 +79,16 @@ def create_app(bundle_dir: Path | None = None, request_log: Path | None = None) 
     app = FastAPI(title="cooling-surrogate", version=info["model_version"])
 
     @app.get("/healthz")
-    def healthz() -> dict:
+    def healthz() -> dict[str, Any]:
         return {"status": "ok", "model_version": info["model_version"]}
 
     @app.get("/v1/model")
-    def model_info() -> dict:
+    def model_info() -> dict[str, Any]:
         box = {name: [float(lo[i]), float(hi[i])] for i, name in enumerate(physics.PARAM_NAMES)}
         return {**info, "training_box": box}
 
     @app.get("/metrics")
-    def metrics() -> dict:
+    def metrics() -> dict[str, int]:
         with lock:
             return dict(counters)
 

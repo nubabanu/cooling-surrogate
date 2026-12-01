@@ -14,13 +14,13 @@ CASES = np.array(
 )
 
 
-def test_cooling_time_matches_the_exact_series():
+def test_cooling_time_matches_the_exact_series() -> None:
     exact = physics.analytic_cooling_time(CASES)
     solved = physics.solve(CASES).t_cool
     assert np.all(np.abs(solved - exact) / exact < 5e-4)
 
 
-def test_profiles_match_the_exact_series():
+def test_profiles_match_the_exact_series() -> None:
     sol = physics.solve(CASES)
     case = physics.Case.from_params(CASES)
     xi = np.linspace(0.0, 1.0, physics.N_CELLS + 1)
@@ -31,7 +31,7 @@ def test_profiles_match_the_exact_series():
         assert np.abs(sol.field[i] - exact).max() < 1.0  # kelvin
 
 
-def test_error_shrinks_at_second_order():
+def test_error_shrinks_at_second_order() -> None:
     exact = physics.analytic_cooling_time(CASES[:1])
     errors = []
     for n in (16, 32, 64):
@@ -42,7 +42,7 @@ def test_error_shrinks_at_second_order():
     assert np.all((orders > 1.6) & (orders < 2.4)), orders
 
 
-def test_energy_is_conserved_with_latent_heat():
+def test_energy_is_conserved_with_latent_heat() -> None:
     params = CASES.copy()
     params[:, 5] = [80.0, 40.0, 10.0]
     sol = physics.solve(params)
@@ -53,13 +53,13 @@ def test_energy_is_conserved_with_latent_heat():
     assert residual.max() < 1e-6
 
 
-def test_latent_heat_delays_ejection():
+def test_latent_heat_delays_ejection() -> None:
     with_latent = CASES.copy()
     with_latent[:, 5] = 60.0
     assert np.all(physics.solve(with_latent).t_cool > physics.solve(CASES).t_cool)
 
 
-def test_cases_in_a_batch_do_not_influence_each_other():
+def test_cases_in_a_batch_do_not_influence_each_other() -> None:
     # Only the Picard stopping rule is shared (it waits for the slowest case), hence the small slack.
     params = CASES.copy()
     params[:, 5] = [80.0, 0.0, 30.0]
@@ -70,7 +70,7 @@ def test_cases_in_a_batch_do_not_influence_each_other():
         np.testing.assert_allclose(single.field[0], batch.field[i], atol=1e-5)
 
 
-def test_solver_output_passes_every_physics_check():
+def test_solver_output_passes_every_physics_check() -> None:
     params = CASES.copy()
     params[:, 5] = [80.0, 0.0, 30.0]
     sol = physics.solve(params)
@@ -87,6 +87,6 @@ def test_solver_output_passes_every_physics_check():
         [230.0, 40.0, -1.0, 0.1, 2500.0, 0.0],
     ],
 )
-def test_rejects_cases_without_a_cooling_time(row):
+def test_rejects_cases_without_a_cooling_time(row: list[float]) -> None:
     with pytest.raises(ValueError):
         physics.Case.from_params(np.array([row]))

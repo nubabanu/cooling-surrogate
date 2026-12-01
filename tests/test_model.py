@@ -1,9 +1,11 @@
+from pathlib import Path
+
 import numpy as np
 
 from cooling_surrogate import data, model
 
 
-def test_targets_convert_back_to_physical_units(tiny_dataset, tiny_model):
+def test_targets_convert_back_to_physical_units(tiny_dataset: Path, tiny_model: Path) -> None:
     _, meta = model.load(tiny_model)
     split = data.load_split(tiny_dataset, "val")
     back = model.to_physical(model.make_targets(split, meta), split.inputs, meta)
@@ -12,7 +14,7 @@ def test_targets_convert_back_to_physical_units(tiny_dataset, tiny_model):
     np.testing.assert_allclose(back.heat, split.heat, rtol=1e-9)
 
 
-def test_int8_model_survives_save_and_load(tiny_dataset, tiny_model, tmp_path):
+def test_int8_model_survives_save_and_load(tiny_dataset: Path, tiny_model: Path, tmp_path: Path) -> None:
     net, meta = model.load(tiny_model)
     meta.quantized = True
     q = model.quantize_int8(net)

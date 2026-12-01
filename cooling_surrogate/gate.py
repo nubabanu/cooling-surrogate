@@ -12,6 +12,7 @@ wave a model through.
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 from torch import nn
@@ -26,7 +27,9 @@ ERROR_CRITERIA = {
 }
 
 
-def run(model: nn.Module, meta: ModelMeta, dataset_dir: Path, policy: dict, n_boot: int, seed: int) -> dict:
+def run(
+    model: nn.Module, meta: ModelMeta, dataset_dir: Path, policy: dict[str, Any], n_boot: int, seed: int
+) -> dict[str, Any]:
     manifest = data.verify(dataset_dir)  # raises if any file was changed
     test = data.load_split(dataset_dir, "test")
     pred = predict(model, meta, test.inputs)

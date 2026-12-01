@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 from collections import Counter
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 
@@ -26,12 +27,12 @@ def out_of_box(params: np.ndarray, lo: np.ndarray, hi: np.ndarray) -> list[list[
     return [[physics.PARAM_NAMES[j] for j in np.flatnonzero(row)] for row in outside]
 
 
-def read_log(path: Path) -> list[dict]:
+def read_log(path: Path) -> list[dict[str, Any]]:
     with open(path, encoding="utf-8") as fh:
         return [json.loads(line) for line in fh if line.strip()]
 
 
-def report(log_path: Path, sample_size: int, seed: int, n_boot: int, alerts_policy: dict) -> dict:
+def report(log_path: Path, sample_size: int, seed: int, n_boot: int, alerts_policy: dict[str, Any]) -> dict[str, Any]:
     records = read_log(log_path)
     n = len(records)
     served = Counter(r["source"] for r in records)
@@ -44,7 +45,7 @@ def report(log_path: Path, sample_size: int, seed: int, n_boot: int, alerts_poli
     rng = np.random.default_rng(seed)
     pick = rng.choice(len(answered), size=min(sample_size, len(answered)), replace=False)
     sample = [answered[i] for i in sorted(pick)]
-    shadow: dict = {"sampled": len(sample)}
+    shadow: dict[str, Any] = {"sampled": len(sample)}
     if sample:
         params = np.array([[r["inputs"][k] for k in physics.PARAM_NAMES] for r in sample])
         truth = physics.solve(params).t_cool
@@ -53,7 +54,7 @@ def report(log_path: Path, sample_size: int, seed: int, n_boot: int, alerts_poli
         shadow["t_cool_rel_error_p95"] = metrics.bootstrap(err, "p95", n_boot, seed)
 
     # Fallbacks: the solver answered; the logged surrogate value shows the error that was avoided.
-    avoided: dict = {}
+    avoided: dict[str, Any] = {}
     for reason in sorted(reasons):
         rows = [r for r in records if r["fallback_reason"] == reason]
         err = np.array([abs(r["surrogate_t_cool_s"] - r["t_cool_s"]) / r["t_cool_s"] for r in rows])

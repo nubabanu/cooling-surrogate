@@ -13,7 +13,9 @@ from __future__ import annotations
 import json
 import os
 import shutil
+from collections.abc import Iterable
 from pathlib import Path
+from typing import Any
 
 os.environ.setdefault("MLFLOW_LOGGING_LEVEL", "WARNING")  # MLflow's INFO lines drown the pipeline's output
 
@@ -27,7 +29,7 @@ PRODUCTION = "production"
 
 
 class Registry:
-    def __init__(self, state_dir: Path):
+    def __init__(self, state_dir: Path) -> None:
         state_dir = state_dir.resolve()
         state_dir.mkdir(parents=True, exist_ok=True)
         self.uri = "sqlite:///" + (state_dir / "mlflow.db").as_posix()
@@ -37,13 +39,21 @@ class Registry:
         experiment = self.client.get_experiment_by_name(MODEL_NAME)
         if experiment is None:
             artifacts = (state_dir / "artifacts").as_uri()
-            self.experiment_id = self.client.create_experiment(MODEL_NAME, artifact_location=artifacts)
+            self.experiment_id = str(self.client.create_experiment(MODEL_NAME, artifact_location=artifacts))
         else:
-            self.experiment_id = experiment.experiment_id
+            self.experiment_id = str(experiment.experiment_id)
         if not self.client.search_registered_models(f"name='{MODEL_NAME}'"):
             self.client.create_registered_model(MODEL_NAME)
 
-    def log_run(self, name: str, params: dict, metrics: dict, tags: dict, model_dir: Path, history=()) -> str:
+    def log_run(
+        self,
+        name: str,
+        params: dict[str, Any],
+        metrics: dict[str, float],
+        tags: dict[str, Any],
+        model_dir: Path,
+        history: Iterable[tuple[int, dict[str, float]]] = (),
+    ) -> str:
         """One MLflow run with the training config, the loss curve, the lineage tags and the model files."""
         with mlflow.start_run(experiment_id=self.experiment_id, run_name=name) as run:
             mlflow.log_params({k: (json.dumps(v) if isinstance(v, (dict, list)) else v) for k, v in params.items()})
@@ -52,9 +62,9 @@ class Registry:
             mlflow.log_metrics(metrics)
             mlflow.set_tags(tags)
             mlflow.log_artifacts(str(model_dir), artifact_path="model")
-            return run.info.run_id
+            return str(run.info.run_id)
 
-    def register(self, run_id: str, model_dir: Path, tags: dict) -> str:
+    def register(self, run_id: str, model_dir: Path, tags: dict[str, Any]) -> str:
         tags = {**tags, "weights_sha256": sha256_file(model_dir / "weights.pt")}
         mv = self.client.create_model_version(
             MODEL_NAME, source=f"runs:/{run_id}/model", run_id=run_id, tags={k: str(v) for k, v in tags.items()}
@@ -64,7 +74,7 @@ class Registry:
     def tags(self, version: str) -> dict[str, str]:
         return dict(self.client.get_model_version(MODEL_NAME, version).tags)
 
-    def set_tags(self, version: str, tags: dict) -> None:
+    def set_tags(self, version: str, tags: dict[str, Any]) -> None:
         for key, value in tags.items():
             self.client.set_model_version_tag(MODEL_NAME, version, key, str(value))
 
@@ -88,8 +98,8 @@ class Registry:
         except mlflow.exceptions.MlflowException:
             return None
 
-    def versions(self) -> list[dict]:
-        out = []
+    def versions(self) -> list[dict[str, Any]]:
+        out: list[dict[str, Any]] = []
         for found in self.client.search_model_versions(f"name='{MODEL_NAME}'"):
             mv = self.client.get_model_version(MODEL_NAME, found.version)  # search leaves aliases empty
             out.append({"version": str(mv.version), "aliases": list(mv.aliases), "tags": dict(mv.tags)})
