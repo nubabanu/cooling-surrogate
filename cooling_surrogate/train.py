@@ -74,7 +74,7 @@ def train(
             sel = order[i * batch : (i + 1) * batch]
             loss = _weighted_mse(model(x[sel]), y[sel], weights)
             opt.zero_grad(set_to_none=True)
-            loss.backward()
+            loss.backward()  # type: ignore[no-untyped-call]  # Tensor.backward has no type hints
             opt.step()
             sched.step()
             total += loss.item() * len(sel)

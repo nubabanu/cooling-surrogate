@@ -117,7 +117,8 @@ def quantize_int8(model: nn.Module, hidden_only: bool = False, per_channel: bool
         linear = [name for name, mod in model.named_modules() if isinstance(mod, nn.Linear)]
         if hidden_only:
             linear = linear[:-1]
-        return quantize_dynamic(model, {name: qconfig for name in linear}, dtype=torch.qint8)
+        # torch.ao.quantization ships without type hints.
+        return quantize_dynamic(model, {name: qconfig for name in linear}, dtype=torch.qint8)  # type: ignore[no-untyped-call]
 
 
 def save(model: nn.Module, meta: ModelMeta, folder: Path) -> None:
@@ -128,7 +129,7 @@ def save(model: nn.Module, meta: ModelMeta, folder: Path) -> None:
 
 def load(folder: Path) -> tuple[nn.Module, ModelMeta]:
     meta = ModelMeta.load(folder)
-    model = Surrogate(meta.hidden, meta.depth)
+    model: nn.Module = Surrogate(meta.hidden, meta.depth)
     if meta.quantized:
         model = quantize_int8(model)
     with warnings.catch_warnings():
