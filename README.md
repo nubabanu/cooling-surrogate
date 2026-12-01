@@ -2,6 +2,8 @@
 
 [![ci](https://github.com/zuhalsicim/cooling-surrogate/actions/workflows/ci.yml/badge.svg)](https://github.com/zuhalsicim/cooling-surrogate/actions/workflows/ci.yml)
 
+**Live demo:** [HF Space](https://huggingface.co/spaces/ZuhalSicim/cooling-surrogate) · **Project page & proof:** [zuhalsicimkaradavut.com/projects/cooling-surrogate](https://zuhalsicimkaradavut.com/projects/cooling-surrogate/) · **Author:** [Zuhal Karadavut (Zuhal Sicim · @zuhalsicim)](https://zuhalsicimkaradavut.com)
+
 Can a neural surrogate stand in for a verified physics solver, and will the release gate stop a copy that should not ship?
 Inside its training box the MLP gets the cooling time of a moulded part within 0.055 % on average (95 % interval 0.052 to 0.058 %), and one request takes 0.271 ms against 0.342 s for the solver: 1,266 times faster on one CPU thread.
 Its int8 copy passed both error thresholds and still failed a physics check in 749 of 1,000 test cases, so the gate blocked it and production stayed on the float32 version.

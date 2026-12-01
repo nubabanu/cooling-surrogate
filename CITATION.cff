@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use cooling-surrogate, please cite it as below."
+type: software
+title: "cooling-surrogate: physics-gated neural surrogate for a verified finite-volume solver"
+abstract: >-
+  End-to-end physics ML platform pairing an analytical-series-verified finite-volume cooling solver
+  with a 1,266x faster neural surrogate, SHA-256 dataset versioning, a physics release gate that
+  blocked an int8 model failing physics in 749 of 1,000 cases, and solver fallback in FastAPI.
+authors:
+  - family-names: Karadavut
+    given-names: Zuhal
+    alias: zuhalsicim
+    orcid: "https://orcid.org/0009-0008-0228-3282"
+repository-code: "https://github.com/zuhalsicim/cooling-surrogate"
+url: "https://zuhalsicimkaradavut.com/projects/cooling-surrogate/"
+license: MIT
+keywords:
+  - scientific-ml
+  - surrogate-modeling
+  - physics-informed
+  - mlops
+  - numerical-simulation
