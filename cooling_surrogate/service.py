@@ -68,7 +68,9 @@ def create_app(bundle_dir: Path | None = None, request_log: Path | None = None) 
     bundle_dir = Path(bundle_dir or os.environ.get("COOLING_BUNDLE", "serving/bundle"))
     log_env = os.environ.get("COOLING_REQUEST_LOG")
     request_log = request_log or (Path(log_env) if log_env else None)
-    torch.set_num_threads(int(os.environ.get("COOLING_TORCH_THREADS", "1")))
+    threads = int(os.environ.get("COOLING_TORCH_THREADS", "1"))
+    # Here too, so that a bad value stops the start rather than the first request.
+    torch.set_num_threads(threads)
 
     info = json.loads((bundle_dir / "bundle.json").read_text())
     net, meta = model.load(bundle_dir / "model")
@@ -97,6 +99,10 @@ def create_app(bundle_dir: Path | None = None, request_log: Path | None = None) 
         start = time.perf_counter()
         params = req.as_array()
         outside = monitor.out_of_box(params, lo, hi)[0]
+        # torch passes the thread count to MKL for the calling thread only, and requests are answered in
+        # worker threads, where MKL would use every core. A GEMM split over threads can round differently,
+        # so without this the answer could differ from a direct model.predict call in its last digits.
+        torch.set_num_threads(threads)
         pred = model.predict(net, meta, params)
         failed = [name for name, bad in checks.run_all(pred, params).items() if bad[0]]
 

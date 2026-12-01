@@ -1,11 +1,14 @@
+import threading
 from pathlib import Path
 
 import numpy as np
 import pytest
+import torch
 from fastapi.testclient import TestClient
+from torch import nn
 
-from cooling_surrogate import checks, monitor, physics, service
-from cooling_surrogate.model import Prediction
+from cooling_surrogate import checks, model, monitor, physics, service
+from cooling_surrogate.model import ModelMeta, Prediction
 
 IN_BOX = {
     "melt_temp_c": 230.0,
@@ -40,6 +43,32 @@ def test_in_box_request_is_answered_by_the_surrogate(client: TestClient, monkeyp
     assert len(body["profile"]["temperatures_c"]) == physics.FRACTIONS.size
     assert len(body["profile"]["positions_mm"]) == physics.N_CELLS + 1
     assert body["profile"]["positions_mm"][-1] == pytest.approx(1.0)
+
+
+def test_the_thread_that_answers_is_given_the_configured_torch_threads(
+    bundle: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # torch passes the count to MKL for the calling thread only. How many threads MKL then takes, and
+    # whether that changes the last digits, depends on the CPU; what the answering thread was told does not.
+    told: dict[int, int] = {}
+    seen: list[tuple[int, int | None]] = []
+    predict = model.predict
+
+    def record_threads(n: int) -> None:
+        told[threading.get_ident()] = n
+
+    def record_predict(net: nn.Module, meta: ModelMeta, params: np.ndarray) -> Prediction:
+        seen.append((threading.get_ident(), told.get(threading.get_ident())))
+        return predict(net, meta, params)
+
+    monkeypatch.setenv("COOLING_TORCH_THREADS", "3")
+    monkeypatch.setattr(torch, "set_num_threads", record_threads)
+    monkeypatch.setattr(model, "predict", record_predict)
+    TestClient(service.create_app(bundle)).post("/v1/cooling-time", json=IN_BOX)
+
+    [(thread, threads)] = seen
+    assert thread != threading.get_ident()  # a worker thread, not the one that created the app
+    assert threads == 3
 
 
 def test_out_of_box_request_falls_back_to_the_solver(client: TestClient) -> None:
