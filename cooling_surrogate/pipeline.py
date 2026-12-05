@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Zuhal Karadavut
+
 """The whole loop, from solver to served model, driven by one config file.
 
     python -m cooling_surrogate.pipeline --config configs/full.json

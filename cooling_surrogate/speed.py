@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Zuhal Karadavut
+
 """Wall-clock cost per case: solver vs surrogate (float32 and int8), on one CPU thread each."""
 
 from __future__ import annotations

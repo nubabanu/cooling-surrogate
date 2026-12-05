@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Zuhal Karadavut
+
 """Train one surrogate from a config and a dataset version. The config and the data are all it sees."""
 
 from __future__ import annotations

@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Zuhal Karadavut
+
 """Model registry on MLflow: one tracked run per training, one registered version per candidate.
 
 Store: a local SQLite database plus an artifact folder, both under `state/`. Pointing

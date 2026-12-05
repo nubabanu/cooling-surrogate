@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Zuhal Karadavut
+
 """Solver verification: how far is the solver from the exact answer, and how does that error shrink?
 
 1. Without latent heat the exact series solution exists. Refine the grid and the time step together

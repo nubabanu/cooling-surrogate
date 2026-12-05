@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Zuhal Karadavut
+
 """The evaluation gate: may this model version become `production`?
 
 A version passes only if, on the held-out in-distribution test set,
