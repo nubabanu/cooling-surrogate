@@ -327,4 +327,8 @@ the training box.
 7. `cooling_surrogate/pipeline.py`: the order in which it all runs.
 8. `cooling_surrogate/model.py` and `cooling_surrogate/train.py`: the model itself, deliberately plain.
 
+## Formal verification (Lean 4)
+
+The discrete maximum principle for Robin cooling, a supercritical CFL positivity counterexample, and Buckingham Pi dimensional invariance (`Fo`, `Bi`, `Ste`) across all 7 SI base units are machine-checked constructively in [`Finitum/Landauer.lean`](https://github.com/Scientia-finita/proofs/blob/main/Finitum/Landauer.lean) and [`Finitum/Scaling.lean`](https://github.com/Scientia-finita/proofs/blob/main/Finitum/Scaling.lean) (0 `sorry`, 0 `Classical.choice`).
+
 MIT licence.
