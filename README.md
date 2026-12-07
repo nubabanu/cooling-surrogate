@@ -1,6 +1,25 @@
 # cooling-surrogate
 
-[![ci](https://github.com/zuhalsicim/cooling-surrogate/actions/workflows/ci.yml/badge.svg)](https://github.com/zuhalsicim/cooling-surrogate/actions/workflows/ci.yml)
+<p align="left">
+  <a href="https://github.com/zuhalsicim/cooling-surrogate/actions/workflows/ci.yml">
+    <img src="https://github.com/zuhalsicim/cooling-surrogate/actions/workflows/ci.yml/badge.svg" alt="CI" />
+  </a>
+  <a href="https://huggingface.co/spaces/ZuhalSicim/cooling-surrogate">
+    <img src="https://img.shields.io/badge/Hugging_Face-Live_Space-yellow" alt="Live HF Space" />
+  </a>
+  <a href="https://colab.research.google.com/github/zuhalsicim/cooling-surrogate/blob/main/notebooks/quickstart.ipynb">
+    <img src="https://colab.research.google.com/assets/colab-badge.svg" alt="Open in Colab" />
+  </a>
+  <a href="https://zuhalsicimkaradavut.com/projects/cooling-surrogate/">
+    <img src="https://img.shields.io/badge/Project-Proof_Page-blue" alt="Project Page" />
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://huggingface.co/spaces/ZuhalSicim/cooling-surrogate">
+    <img src="https://zuhalsicimkaradavut.com/thumbs/cooling-surrogate.webp" alt="Cooling surrogate physics gate and temperature profile preview" />
+  </a>
+</p>
 
 **Live demo:** [HF Space](https://huggingface.co/spaces/ZuhalSicim/cooling-surrogate) · **Project page & proof:** [zuhalsicimkaradavut.com/projects/cooling-surrogate](https://zuhalsicimkaradavut.com/projects/cooling-surrogate/) · **Author:** [Zuhal Karadavut (Zuhal Sicim · @zuhalsicim)](https://zuhalsicimkaradavut.com)
 
