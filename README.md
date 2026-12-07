@@ -4,6 +4,9 @@
   <a href="https://github.com/zuhalsicim/cooling-surrogate/actions/workflows/ci.yml">
     <img src="https://github.com/zuhalsicim/cooling-surrogate/actions/workflows/ci.yml/badge.svg" alt="CI" />
   </a>
+  <a href="https://doi.org/10.5281/zenodo.24948715">
+    <img src="https://zenodo.org/badge/DOI/10.5281/zenodo.24948715.svg" alt="DOI" />
+  </a>
   <a href="https://huggingface.co/spaces/ZuhalSicim/cooling-surrogate">
     <img src="https://img.shields.io/badge/Hugging_Face-Live_Space-yellow" alt="Live HF Space" />
   </a>
