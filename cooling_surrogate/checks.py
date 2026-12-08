@@ -33,7 +33,10 @@ def cools_monotonically(pred: Prediction, case: physics.Case) -> np.ndarray:
 
 def coolest_at_face(pred: Prediction, case: physics.Case) -> np.ndarray:
     """At every time the temperature falls from the mid-plane towards the mould face."""
-    return np.diff(pred.field, axis=2).max(axis=(1, 2)) > TOL_K
+    # Compare each node with the coolest point between it and the mid-plane.
+    # This catches both a slow rise across the wall and a jump after an interior dip.
+    rise = pred.field - np.minimum.accumulate(pred.field, axis=2)
+    return np.asarray(rise.max(axis=(1, 2)) > TOL_K, dtype=bool)
 
 
 def energy_balance(pred: Prediction, case: physics.Case) -> np.ndarray:
