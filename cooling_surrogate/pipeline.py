@@ -33,7 +33,7 @@ import numpy as np
 import torch
 from torch import nn
 
-from . import checks, data, gate, metrics, model, monitor, physics, speed, train, verify
+from . import checks, data, gate, metrics, model, monitor, physics, presets, speed, train, verify
 from .registry import MODEL_NAME, PRODUCTION, Registry
 
 
@@ -155,6 +155,7 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
 
     cfg = json.loads(args.config.read_text())
+    gate_policy = presets.resolve_policy(cfg["gate"])
     results, work = args.results, args.state / "work"
     shutil.rmtree(args.state, ignore_errors=True)  # a fresh registry per run keeps version numbers stable
     work.mkdir(parents=True)
@@ -250,7 +251,7 @@ def main(argv: list[str] | None = None) -> int:
     promotions = []
     for version in sorted(trained, key=int):
         net, meta = model.load(registry.download(version, work / f"gate-v{version}"))
-        report = gate.run(net, meta, dataset_dir, cfg["gate"], int(ev["bootstrap"]), int(ev["seed"]))
+        report = gate.run(net, meta, dataset_dir, gate_policy, int(ev["bootstrap"]), int(ev["seed"]))
         report.update(model_version=version, name=trained[version]["name"])
         if report["decision"] == "promote":
             registry.promote(version)

@@ -21,6 +21,7 @@ from typing import Any
 import numpy as np
 
 from . import metrics, physics
+from .rates import wilson
 
 
 def out_of_box(params: np.ndarray, lo: np.ndarray, hi: np.ndarray) -> list[list[str]]:
@@ -41,7 +42,7 @@ def report(log_path: Path, sample_size: int, seed: int, n_boot: int, alerts_poli
     served = Counter(r["source"] for r in records)
     reasons = Counter(r["fallback_reason"] for r in records if r["fallback_reason"])
     by_feature = Counter(f for r in records for f in r["out_of_box"])
-    ood_rate = metrics.wilson(sum(bool(r["out_of_box"]) for r in records), n)
+    ood_rate = wilson(sum(bool(r["out_of_box"]) for r in records), n)
 
     # Shadow evaluation: re-run the solver on a sample of the answers the surrogate gave.
     answered = [r for r in records if r["source"] == "surrogate"]
