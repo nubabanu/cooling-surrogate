@@ -5,14 +5,16 @@
 
 import json
 from pathlib import Path
+from typing import Any
 
 from cooling_surrogate.presets import PRESETS, judge_recorded, resolve_policy
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def _load(name: str) -> dict:
-    return json.loads((ROOT / "results" / name).read_text(encoding="utf-8"))
+def _load(name: str) -> dict[str, Any]:
+    data: dict[str, Any] = json.loads((ROOT / "results" / name).read_text(encoding="utf-8"))
+    return data
 
 
 def test_stricter_preset_passes_float32_and_blocks_int8() -> None:

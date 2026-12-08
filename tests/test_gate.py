@@ -10,6 +10,7 @@ import numpy as np
 import pytest
 
 from cooling_surrogate import gate, model
+from cooling_surrogate.presets import PRESETS
 
 LOOSE: dict[str, Any] = {
     "max_t_cool_rel_error_p95": 1.0,
@@ -68,3 +69,17 @@ def test_a_changed_test_set_stops_the_gate(tiny_model: Path, tiny_dataset: Path,
     np.save(copy / "test" / "inputs.npy", x)
     with pytest.raises(ValueError):
         _run(tiny_model, copy, LOOSE)
+
+
+def test_a_named_preset_resolves_its_thresholds_in_the_live_gate(tiny_model: Path, tiny_dataset: Path) -> None:
+    report = _run(tiny_model, tiny_dataset, {"preset": "stricter"})
+    stricter = PRESETS["stricter"]
+    assert report["policy"] == {"preset": "stricter", **stricter}
+    thresholds = {c["name"]: c["threshold"] for c in report["criteria"]}
+    assert thresholds["t_cool_rel_error_p95"] == stricter["max_t_cool_rel_error_p95"]
+    assert thresholds["field_rmse_k_mean"] == stricter["max_field_rmse_k_mean"]
+    assert all(
+        c["threshold"] == stricter["max_violation_rate"] for c in report["criteria"] if c["name"].startswith("physics:")
+    )
+    with pytest.raises(KeyError):
+        _run(tiny_model, tiny_dataset, {"preset": "unknown"})
