@@ -13,7 +13,7 @@ authors:
     orcid: "https://orcid.org/0009-0008-0228-3282"
 repository-code: "https://github.com/zuhalsicim/cooling-surrogate"
 url: "https://zuhalsicimkaradavut.com/projects/cooling-surrogate/"
-license: MIT
+license: Apache-2.0
 keywords:
   - scientific-ml
   - surrogate-modeling
