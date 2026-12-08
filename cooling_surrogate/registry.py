@@ -96,9 +96,20 @@ class Registry:
         self.client.set_registered_model_alias(MODEL_NAME, PRODUCTION, version)
 
     def production_version(self) -> str | None:
+        """The version wearing the production alias, or None when that alias has not been set.
+
+        MLflow 3.18 raises MlflowException(INVALID_PARAMETER_VALUE) with this exact message
+        when the alias is missing. Any other MlflowException, including a missing model, propagates.
+        """
         try:
             return str(self.client.get_model_version_by_alias(MODEL_NAME, PRODUCTION).version)
-        except mlflow.exceptions.MlflowException:
+        except mlflow.exceptions.MlflowException as exc:
+            missing_alias = (
+                exc.error_code == "INVALID_PARAMETER_VALUE"
+                and exc.message == f"Registered model alias {PRODUCTION} not found."
+            )
+            if not missing_alias:
+                raise
             return None
 
     def versions(self) -> list[dict[str, Any]]:

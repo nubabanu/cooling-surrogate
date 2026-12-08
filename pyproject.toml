@@ -19,7 +19,7 @@ line-length = 120
 target-version = "py312"
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "B", "UP", "SIM", "C90", "PL", "RUF"]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "C90", "PL", "RUF", "ARG", "BLE"]
 ignore = [
     "PLC0415",
     "PLR0912",
@@ -80,8 +80,13 @@ disallow_untyped_defs = false
 warn_return_any = false
 
 [tool.vulture]
-paths = ["cooling_surrogate", "scripts"]
-min_confidence = 80
+paths = ["cooling_surrogate", "scripts", "tests/test_recorded_gate.py", "tests/test_registry.py"]
+min_confidence = 60
+# forward: torch.nn.Module calls Surrogate.forward; this package does not.
+# test_*: pytest collects these; the two test modules are scanned so their calls count.
+ignore_names = ["forward", "test_*"]
+# HTTP handlers and Pydantic validators are entry points. pytest collects fixtures.
+ignore_decorators = ["@app.get", "@app.post", "@model_validator", "@pytest.fixture"]
 
 [tool.importlinter]
 root_packages = ["cooling_surrogate"]

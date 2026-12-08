@@ -26,12 +26,12 @@ def within_bounds(pred: Prediction, case: physics.Case) -> np.ndarray:
     return low | high
 
 
-def cools_monotonically(pred: Prediction, case: physics.Case) -> np.ndarray:
+def cools_monotonically(pred: Prediction, _case: physics.Case) -> np.ndarray:
     """No point warms up between two output times (the wall only loses heat)."""
     return np.diff(pred.field, axis=1).max(axis=(1, 2)) > TOL_K
 
 
-def coolest_at_face(pred: Prediction, case: physics.Case) -> np.ndarray:
+def coolest_at_face(pred: Prediction, _case: physics.Case) -> np.ndarray:
     """At every time the temperature falls from the mid-plane towards the mould face."""
     # Compare each node with the coolest point between it and the mid-plane.
     # This catches both a slow rise across the wall and a jump after an interior dip.
@@ -47,7 +47,7 @@ def energy_balance(pred: Prediction, case: physics.Case) -> np.ndarray:
     return np.asarray(residual.max(axis=1) > TOL_ENERGY, dtype=bool)
 
 
-def ejects_at_cooling_time(pred: Prediction, case: physics.Case) -> np.ndarray:
+def ejects_at_cooling_time(pred: Prediction, _case: physics.Case) -> np.ndarray:
     """The predicted profile at the predicted cooling time has its mid-plane at the ejection temperature."""
     return np.abs(pred.field[:, -1, 0] - physics.T_EJECT) > TOL_EJECT_K
 
