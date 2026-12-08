@@ -38,7 +38,7 @@ To reproduce: `pip install -r requirements-dev.txt`, then `python -m cooling_sur
 <details>
 <summary>Kurz auf Deutsch</summary>
 
-Ein kleines, vollständiges Beispiel für die Plattform um ein neuronales Physikmodell:
+**Kurz auf Deutsch.** Ein kleines, vollständiges Beispiel für die Plattform um ein neuronales Physikmodell:
 Ein Finite-Volumen-Solver berechnet, wie die Wand eines Spritzgussteils im Werkzeug abkühlt (mit
 Kristallisationswärme) und wann die Mitte die Entformungstemperatur erreicht. Der Solver ist gegen die
 exakte Reihenlösung geprüft. Seine Läufe bilden einen per SHA-256 versionierten Datensatz; ein kleines MLP
