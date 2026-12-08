@@ -47,6 +47,13 @@ def test_warmer_at_the_face_than_inside(solved: Prediction) -> None:
     assert "coolest_at_face" in _violated(_broken(solved, field=field))
 
 
+def test_a_slow_rise_toward_the_face_is_hotter(solved: Prediction) -> None:
+    field = solved.field.copy()
+    space = field.shape[2]
+    field[0, 3] = np.linspace(field[0, 3, 0], field[0, 3, 0] + 20.0, space)
+    assert "coolest_at_face" in _violated(_broken(solved, field=field))
+
+
 def test_heat_that_does_not_add_up(solved: Prediction) -> None:
     assert _violated(_broken(solved, heat=solved.heat * 1.1)) == {"energy_balance"}
 
