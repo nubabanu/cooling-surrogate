@@ -302,7 +302,12 @@ Whole run: 246 s (verify solver 11 s, dataset 96 s, train and register 78 s, gat
 - The speed-up is measured against this repository's Python solver, not against a production solver, on one
   CPU thread. Batching changes the picture for both sides.
 - Every version is gated on the same test set. The int8 options were compared on the validation set so
-  that no choice is made on the test set.
+  that no choice is made on the test set. The published thresholds stay in `configs/full.json`
+  (cooling-time p95 relative error 0.02, mean profile RMSE 1.5 K). `presets.PRESETS["stricter"]`
+  is optional and was not used for those decisions: both error limits sit between the committed
+  float32 and int8 upper bounds, so the float32 evaluation still passes and the int8 evaluation
+  still fails. `tests/test_recorded_gate.py` reads `results/evaluation.json` and
+  `results/gate-v3.json` and does not retrain.
 - The registry is MLflow on a local SQLite file, and the service runs in a container on one machine. Moving to
   AWS means an S3 artifact store, the image in ECR and a managed endpoint; none of that is set up here.
 - `torch.ao.quantization` (dynamic int8) is deprecated in favour of torchao; it still ships with torch 2.15.

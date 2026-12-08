@@ -22,17 +22,14 @@ from torch import nn
 
 from . import checks, data, metrics
 from .model import ModelMeta, predict
-
-ERROR_CRITERIA = {
-    # metric name in metrics.summarise -> policy key
-    "t_cool_rel_error_p95": "max_t_cool_rel_error_p95",
-    "field_rmse_k_mean": "max_field_rmse_k_mean",
-}
+from .presets import ERROR_CRITERIA, resolve_policy
+from .rates import wilson
 
 
 def run(
     model: nn.Module, meta: ModelMeta, dataset_dir: Path, policy: dict[str, Any], n_boot: int, seed: int
 ) -> dict[str, Any]:
+    policy = resolve_policy(policy)
     manifest = data.verify(dataset_dir)  # raises if any file was changed
     test = data.load_split(dataset_dir, "test")
     pred = predict(model, meta, test.inputs)
@@ -51,7 +48,7 @@ def run(
             }
         )
     for name, violated in checks.run_all(pred, test.inputs).items():
-        rate = metrics.wilson(int(np.sum(violated)), len(violated))
+        rate = wilson(int(np.sum(violated)), len(violated))
         criteria.append(
             {
                 "name": f"physics:{name}",

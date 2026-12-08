@@ -8,7 +8,6 @@ from __future__ import annotations
 from typing import Any
 
 import numpy as np
-from scipy.stats import norm
 
 from . import physics
 from .data import Split
@@ -49,15 +48,6 @@ def bootstrap(values: np.ndarray, stat: str, n_boot: int, seed: int, level: floa
         "low": float(np.quantile(boots, alpha)),
         "high": float(np.quantile(boots, 1.0 - alpha)),
     }
-
-
-def wilson(failures: int, n: int, level: float = 0.95) -> dict[str, float | int]:
-    """Wilson score interval for a rate (here: the share of cases that violate a check)."""
-    z = float(norm.ppf(1.0 - (1.0 - level) / 2.0))
-    p = failures / n
-    centre = (p + z * z / (2 * n)) / (1 + z * z / n)
-    half = z * np.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / (1 + z * z / n)
-    return {"value": p, "low": float(max(0.0, centre - half)), "high": float(min(1.0, centre + half)), "n": n}
 
 
 def summarise(errs: dict[str, np.ndarray], n_boot: int, seed: int) -> dict[str, Any]:
