@@ -33,7 +33,12 @@ The numbers are in [`results/`](results/) ([`evaluation.json`](results/evaluatio
 
 To reproduce: `pip install -r requirements-dev.txt`, then `python -m cooling_surrogate.pipeline --config configs/full.json` and `python scripts/make_tables.py` (CPU only; the whole pipeline took about 4 minutes on one 16-thread AMD CPU). Details under [Run it](#run-it).
 
-**Kurz auf Deutsch.** Ein kleines, vollständiges Beispiel für die Plattform um ein neuronales Physikmodell:
+**Follow-up work:** Use this solver and surrogate over MCP via [`sim-tools-mcp`](https://github.com/zuhalsicim/sim-tools-mcp) (`pip install sim-tools-mcp`), or run the generalized quantization and physics-invariant audit on your own PyTorch surrogates with [`sciml-precision-audit`](https://github.com/zuhalsicim/sciml-precision-audit) (`pip install sciml-precision-audit`, Zenodo DOI [10.5281/zenodo.24952426](https://doi.org/10.5281/zenodo.24952426)).
+
+<details>
+<summary>Kurz auf Deutsch</summary>
+
+Ein kleines, vollständiges Beispiel für die Plattform um ein neuronales Physikmodell:
 Ein Finite-Volumen-Solver berechnet, wie die Wand eines Spritzgussteils im Werkzeug abkühlt (mit
 Kristallisationswärme) und wann die Mitte die Entformungstemperatur erreicht. Der Solver ist gegen die
 exakte Reihenlösung geprüft. Seine Läufe bilden einen per SHA-256 versionierten Datensatz; ein kleines MLP
@@ -44,6 +49,8 @@ FastAPI-Dienst liefert die Produktionsversion aus und gibt Eingaben außerhalb d
 Antworten, die einen Physik-Check verletzen, an den Solver weiter; das Monitoring liest das Request-Log und
 misst den Live-Fehler mit dem Solver nach. Alle Zahlen unten erzeugt `scripts/make_tables.py` aus den Dateien
 in `results/`. Läuft komplett auf der CPU in wenigen Minuten.
+
+</details>
 
 ---
 
