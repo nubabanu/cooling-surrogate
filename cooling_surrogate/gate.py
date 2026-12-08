@@ -22,8 +22,7 @@ from torch import nn
 
 from . import checks, data, metrics
 from .model import ModelMeta, predict
-from .presets import ERROR_CRITERIA, resolve_policy
-from .rates import wilson
+from .presets import evaluation_criteria, resolve_policy
 
 
 def run(
@@ -34,31 +33,16 @@ def run(
     test = data.load_split(dataset_dir, "test")
     pred = predict(model, meta, test.inputs)
     summary = metrics.summarise(metrics.errors(pred, test), n_boot, seed)
-
-    criteria = []
-    for metric, key in ERROR_CRITERIA.items():
-        est = summary[metric]
-        criteria.append(
-            {
-                "name": metric,
-                "estimate": est["value"],
-                "upper95": est["high"],
-                "threshold": policy[key],
-                "passed": est["high"] <= policy[key],
-            }
-        )
-    for name, violated in checks.run_all(pred, test.inputs).items():
-        rate = wilson(int(np.sum(violated)), len(violated))
-        criteria.append(
-            {
-                "name": f"physics:{name}",
-                "estimate": rate["value"],
-                "upper95": rate["high"],
-                "failures": int(np.sum(violated)),
-                "threshold": policy["max_violation_rate"],
-                "passed": rate["high"] <= policy["max_violation_rate"],
-            }
-        )
+    verdicts = checks.run_all(pred, test.inputs)
+    failures = {name: int(np.sum(flag)) for name, flag in verdicts.items()}
+    n_cases = len(next(iter(verdicts.values())))
+    criteria = evaluation_criteria(
+        summary,
+        policy,
+        failures,
+        cases=n_cases,
+        include_error_estimate=True,
+    )
     same_data = meta.dataset_version == manifest["version"]
     criteria.append(
         {

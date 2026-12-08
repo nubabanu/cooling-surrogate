@@ -21,6 +21,11 @@ import numpy as np
 
 from . import data, physics
 
+# One refinement of the dataset grid for the latent-heat comparison. The same factor
+# increases the cell count, shrinks dFo, lengthens the step count, and strides the
+# fine profile back onto the dataset nodes.
+REFINEMENT = 4
+
 
 def _exact_field(params: np.ndarray, t_cool: np.ndarray, n_cells: int) -> np.ndarray:
     case = physics.Case.from_params(params)
@@ -76,12 +81,15 @@ def run(n_cases: int = 40, seed: int = 11, log: Callable[..., object] = print) -
 
     prod = physics.solve(params)
     ref = physics.solve(
-        params, n_cells=4 * physics.N_CELLS, dfo=physics.DFO / 4, steps_to_eject=4 * physics.STEPS_TO_EJECT
+        params,
+        n_cells=REFINEMENT * physics.N_CELLS,
+        dfo=physics.DFO / REFINEMENT,
+        steps_to_eject=REFINEMENT * physics.STEPS_TO_EJECT,
     )
     t_diff = np.abs(prod.t_cool - ref.t_cool) / ref.t_cool
-    f_diff = np.abs(prod.field - ref.field[:, :, ::4])
+    f_diff = np.abs(prod.field - ref.field[:, :, ::REFINEMENT])
     latent = {
-        "reference": {"n_cells": 4 * physics.N_CELLS, "dfo": physics.DFO / 4},
+        "reference": {"n_cells": REFINEMENT * physics.N_CELLS, "dfo": physics.DFO / REFINEMENT},
         "t_cool_rel_diff_max": float(t_diff.max()),
         "field_diff_k_max": float(f_diff.max()),
         "field_diff_k_max_by_fraction": f_diff.max(axis=(0, 2)).round(4).tolist(),
@@ -89,7 +97,7 @@ def run(n_cases: int = 40, seed: int = 11, log: Callable[..., object] = print) -
         "midplane_at_t_cool_minus_eject_k_max": float(np.abs(prod.field[:, -1, 0] - physics.T_EJECT).max()),
     }
     log(
-        f"  latent heat, dataset setting vs 4x finer: cooling time {100 * t_diff.max():.4f} %, "
+        f"  latent heat, dataset setting vs {REFINEMENT}x finer: cooling time {100 * t_diff.max():.4f} %, "
         f"profile {f_diff.max():.3f} K, energy residual {latent['energy_residual_max']:.1e}"
     )
     return {

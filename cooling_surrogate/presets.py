@@ -9,6 +9,7 @@ on both error metrics (``results/evaluation.json``). It was not used for the pub
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any
 
 from .rates import wilson
@@ -45,6 +46,48 @@ def resolve_policy(policy: dict[str, Any]) -> dict[str, Any]:
     return {**policy, **PRESETS[name]}
 
 
+def evaluation_criteria(
+    summary: Mapping[str, Any],
+    policy: Mapping[str, Any],
+    physics_failures: Mapping[str, Any],
+    *,
+    cases: int,
+    include_error_estimate: bool,
+) -> list[dict[str, Any]]:
+    """Error and physics rows shared by the live gate and a recorded judgement.
+
+    The live gate also stores each error's point estimate. A recorded judgement only has the
+    stored upper end, so it leaves that field out. The lineage row stays on the live gate.
+    """
+    criteria: list[dict[str, Any]] = []
+    for metric, key in ERROR_CRITERIA.items():
+        stat = summary[metric]
+        upper = stat["high"] if include_error_estimate else float(stat["high"])
+        row: dict[str, Any] = {"name": metric}
+        if include_error_estimate:
+            row["estimate"] = stat["value"]
+        row["upper95"] = upper
+        row["threshold"] = policy[key]
+        row["passed"] = upper <= policy[key]
+        criteria.append(row)
+    limit = policy["max_violation_rate"]
+    for name, failures in physics_failures.items():
+        rate = wilson(int(failures), cases)
+        upper95 = rate["high"]
+        passed = upper95 <= limit if include_error_estimate else float(upper95) <= limit
+        criteria.append(
+            {
+                "name": f"physics:{name}",
+                "estimate": rate["value"],
+                "upper95": upper95,
+                "failures": int(failures),
+                "threshold": limit,
+                "passed": passed,
+            }
+        )
+    return criteria
+
+
 def judge_recorded(summary: dict[str, Any], policy: dict[str, Any]) -> dict[str, Any]:
     """Apply a policy to one split already stored in ``results/evaluation.json``.
 
@@ -52,29 +95,12 @@ def judge_recorded(summary: dict[str, Any], policy: dict[str, Any]) -> dict[str,
     counts and the same Wilson upper bound as a live gate. Nothing is retrained.
     """
     policy = resolve_policy(policy)
-    criteria: list[dict[str, Any]] = []
-    for metric, key in ERROR_CRITERIA.items():
-        high = float(summary[metric]["high"])
-        criteria.append(
-            {
-                "name": metric,
-                "upper95": high,
-                "threshold": policy[key],
-                "passed": high <= policy[key],
-            }
-        )
-    n = int(summary["n"])
-    for name, failures in summary["physics_violations"].items():
-        rate = wilson(int(failures), n)
-        criteria.append(
-            {
-                "name": f"physics:{name}",
-                "estimate": rate["value"],
-                "upper95": rate["high"],
-                "failures": int(failures),
-                "threshold": policy["max_violation_rate"],
-                "passed": float(rate["high"]) <= policy["max_violation_rate"],
-            }
-        )
+    criteria = evaluation_criteria(
+        summary,
+        policy,
+        summary["physics_violations"],
+        cases=int(summary["n"]),
+        include_error_estimate=False,
+    )
     failed = [item["name"] for item in criteria if not item["passed"]]
     return {"decision": "block" if failed else "promote", "failed": failed, "criteria": criteria, "policy": policy}
